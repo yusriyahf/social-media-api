@@ -1,0 +1,92 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id             Int        @id @default(autoincrement())
+  username       String     @unique @db.VarChar(255)
+  fullname       String     @db.VarChar(255)
+  email          String     @unique
+  password       String     @db.VarChar(255)
+  bio            String?    @db.Text
+  image          String?    @db.VarChar(255)
+  imageid        String?    @db.VarChar(255)
+  followingCount Int        @default(0) @db.Integer
+  followerCount  Int        @default(0) @db.Integer
+  postCount      Int        @default(0) @db.Integer
+  createdAt      DateTime   @default(now())
+  posts          Post[]
+  comments       Comment[]
+  bookmarks      Bookmark[]
+  followers      Follow[]   @relation("Followers")
+  following      Follow[]   @relation("Followings")
+  likes          Likes[]
+}
+
+model Post {
+  id           Int        @id @default(autoincrement())
+  userId       Int
+  user         User       @relation(fields: [userId], references: [id])
+  image        String     @db.VarChar(255)
+  imageid      String     @db.VarChar(255)
+  caption      String     @db.Text
+  likeCount    Int        @default(0) @db.Integer
+  commentCount Int        @default(0) @db.Integer
+  createdAt    DateTime   @default(now())
+  comments     Comment[]
+  bookmarks    Bookmark[]
+  follows      Follow[]
+  likes        Likes[]
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id])
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Follow {
+  followerId  Int
+  follower    User     @relation("Followers", fields: [followerId], references: [id])
+  followingId Int
+  following   User     @relation("Followings", fields: [followingId], references: [id])
+  createdAt   DateTime @default(now())
+  post        Post?    @relation(fields: [postId], references: [id])
+  postId      Int?
+
+  @@id([followerId, followingId])
+}
+
+model Bookmark {
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@id([userId, postId])
+}
+
+model Likes {
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@id([userId, postId])
+}
